@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ctxQuery, reportQuery, txListQuery } from "@/lib/ledger-api";
 import { decimalToCents, divRoundCents, formatMoney } from "@/lib/money";
 import { addDays, formatDateZh, monthRange, todayIn } from "@/lib/time";
+import { ReportCategoryDetails } from "@/components/report-category-details";
 import { BreakdownList, DailyBars } from "@/components/breakdown";
 import { TxList } from "@/components/tx-list";
 import { PageHeader } from "@/components/pixel";
@@ -81,7 +82,8 @@ function Daily({ ctxId, date, setDate }: { ctxId: string; date: string; setDate:
       </section>
       {r.data && (
         <>
-          <BreakdownList title="分類" rows={r.data.by_category} total={r.data.total} currency={ctx.ledger.base_currency} />
+          <BreakdownList key={`${ctxId}:${date}`} title="分類" rows={r.data.by_category} total={r.data.total} currency={ctx.ledger.base_currency}
+            renderDetails={(category) => <ReportCategoryDetails ctx={ctx} from={date} to={date} category={category} />} />
           <BreakdownList title="付款方式" rows={r.data.by_payment} total={r.data.total} currency={ctx.ledger.base_currency} />
         </>
       )}
@@ -116,7 +118,8 @@ function Monthly({ ctxId, month, setMonth }: { ctxId: string; month: string; set
       {r.data && (
         <>
           <DailyBars days={r.data.by_day} currency={ctx.ledger.base_currency} />
-          <BreakdownList title="分類" rows={r.data.by_category} total={r.data.total} currency={ctx.ledger.base_currency} />
+          <BreakdownList key={`${ctxId}:${range.from}:${range.to}`} title="分類" rows={r.data.by_category} total={r.data.total} currency={ctx.ledger.base_currency}
+            renderDetails={(category) => <ReportCategoryDetails ctx={ctx} from={range.from} to={range.to} category={category} />} />
           <BreakdownList title="付款方式" rows={r.data.by_payment} total={r.data.total} currency={ctx.ledger.base_currency} />
         </>
       )}
