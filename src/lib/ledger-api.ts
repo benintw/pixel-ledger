@@ -67,12 +67,12 @@ export const ctxQuery = queryOptions({
       fail(retry.error);
       ledgers = (retry.data ?? []) as (Ledger & { is_default: boolean })[];
       // The repair may also have created categories and payment methods.
-      const [cats, methods] = await Promise.all([
+      const [cats, repairedMethods] = await Promise.all([
         supabase.from("categories").select("id,name,created_at").order("created_at").order("name"),
         supabase.from("payment_methods").select("id,name,created_at").order("created_at").order("name"),
       ]);
-      fail(cats.error); fail(methods.error);
-      categories = cats.data ?? []; methods = methods.data ?? [];
+      fail(cats.error); fail(repairedMethods.error);
+      categories = cats.data ?? []; methods = repairedMethods.data ?? [];
     }
     const active = typeof window === "undefined" ? null : window.localStorage.getItem(ACTIVE_LEDGER_KEY);
     const ledger = ledgers.find((row) => row.id === active) ?? ledgers.find((row) => row.is_default);
