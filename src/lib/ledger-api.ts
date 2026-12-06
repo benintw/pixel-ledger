@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { authUserQuery } from "@/lib/auth-query";
 import { zonedToUtc, addDays } from "@/lib/time";
 
 export type Ledger = { id: string; name: string; type: string; base_currency: string; timezone: string; default_exchange_rate_to_twd?: string | null };
@@ -44,10 +45,9 @@ function fail(error: { message: string } | null): asserts error is null {
 
 export const ctxQuery = queryOptions({
   queryKey: ["ctx"],
-  queryFn: async (): Promise<LedgerCtx> => {
-    const { data: u } = await supabase.auth.getUser();
-    const r0 = await supabase.rpc("ensure_my_defaults");
-    fail(r0.error);
+  queryFn: async ({ client }): Promise<LedgerCtx> => {
+    const user = await client.fetchQuery(authUserQuery);
+    if (!user) throw new Error("請先登入。");
     const [l, c, m] = await Promise.all([
       supabase.from("ledgers").select("id,name,type,base_currency,timezone,default_exchange_rate_to_twd:default_exchange_rate_to_twd::text,is_default").order("created_at").order("id"),
       supabase.from("categories").select("id,name,created_at").order("created_at").order("name"),
@@ -56,11 +56,28 @@ export const ctxQuery = queryOptions({
     fail(l.error);
     fail(c.error);
     fail(m.error);
-    const ledgers = (l.data ?? []) as (Ledger & { is_default: boolean })[];
+    let ledgers = (l.data ?? []) as (Ledger & { is_default: boolean })[];
+    let categories = c.data ?? [];
+    let methods = m.data ?? [];
+    // Signup's trigger provisions defaults. Repair only if the default ledger is missing.
+    if (!ledgers.some((row) => row.is_default)) {
+      const repair = await supabase.rpc("ensure_my_defaults");
+      fail(repair.error);
+      const retry = await supabase.from("ledgers").select("id,name,type,base_currency,timezone,default_exchange_rate_to_twd:default_exchange_rate_to_twd::text,is_default").order("created_at").order("id");
+      fail(retry.error);
+      ledgers = (retry.data ?? []) as (Ledger & { is_default: boolean })[];
+      // The repair may also have created categories and payment methods.
+      const [cats, methods] = await Promise.all([
+        supabase.from("categories").select("id,name,created_at").order("created_at").order("name"),
+        supabase.from("payment_methods").select("id,name,created_at").order("created_at").order("name"),
+      ]);
+      fail(cats.error); fail(methods.error);
+      categories = cats.data ?? []; methods = methods.data ?? [];
+    }
     const active = typeof window === "undefined" ? null : window.localStorage.getItem(ACTIVE_LEDGER_KEY);
     const ledger = ledgers.find((row) => row.id === active) ?? ledgers.find((row) => row.is_default);
     if (!ledger) throw new Error("找不到帳本");
-    return { ledgers, ledger, categories: c.data ?? [], methods: m.data ?? [], email: u.user?.email ?? "" };
+    return { ledgers, ledger, categories, methods, email: user.email ?? "" };
   },
   staleTime: 60_000,
 });

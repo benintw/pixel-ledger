@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ctxQuery, friendlyError, txQuery } from "@/lib/ledger-api";
+import { invalidateTransactionData } from "@/lib/transaction-cache";
 import { utcToZoned } from "@/lib/time";
 import { centsToInput, decimalToCents } from "@/lib/money";
 import { TxForm } from "@/components/tx-form";
@@ -73,7 +74,7 @@ function EditPage() {
       return;
     }
     qc.removeQueries({ queryKey: ["tx-one", id] });
-    await Promise.all([qc.invalidateQueries({ queryKey: ["report"] }), qc.invalidateQueries({ queryKey: ["ledger-total"] }), qc.invalidateQueries({ queryKey: ["tx"] })]);
+    invalidateTransactionData(qc);
     toast.success("已刪除");
     navigate({ to: "/history", replace: true });
   }

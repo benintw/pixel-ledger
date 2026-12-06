@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Field, PixelButton } from "@/components/pixel";
 import { asCurrency, centsToDecimal, formatMoney, parseAmountExpression, type Currency } from "@/lib/money";
 import { isValidDate, isValidTime, zonedToUtc } from "@/lib/time";
+import { invalidateTransactionData } from "@/lib/transaction-cache";
 import { friendlyError, type LedgerCtx } from "@/lib/ledger-api";
 
 export type TxValues = {
@@ -126,7 +127,7 @@ export function TxForm({
           if (existing.error || !existing.data) throw new Error(error.message);
           // The same client-generated transaction was already saved by an earlier retry.
         }
-        window.localStorage.setItem(LAST_PAYMENT_KEY, v.paymentId);
+        try { window.localStorage.setItem(LAST_PAYMENT_KEY, v.paymentId); } catch { /* Cloud save succeeded even if device storage is unavailable. */ }
       } else {
         const { error, count } = await supabase
           .from("transactions")
@@ -136,12 +137,7 @@ export function TxForm({
         if (count === 0) throw new Error("找不到此筆紀錄");
       }
       savedRef.current = true;
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["report"] }),
-        qc.invalidateQueries({ queryKey: ["ledger-total"] }),
-        qc.invalidateQueries({ queryKey: ["tx"] }),
-        qc.invalidateQueries({ queryKey: ["tx-one", txId] }),
-      ]);
+      invalidateTransactionData(qc);
       toast.success(mode === "create" ? "已記下一筆！" : "已更新");
       onDone();
     } catch (err) {

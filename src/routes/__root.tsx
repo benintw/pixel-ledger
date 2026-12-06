@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ThemeProvider } from "@/components/theme/provider";
 import { THEME_INIT_SCRIPT } from "@/lib/appearance";
+import { createAuthChangeHandler } from "@/lib/auth-query";
 import { registerServiceWorker } from "@/lib/pwa";
 
 import appCss from "../styles.css?url";
@@ -116,12 +117,9 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") queryClient.clear();
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-    });
+    const { data } = supabase.auth.onAuthStateChange(
+      createAuthChangeHandler(queryClient, () => { void router.invalidate(); }),
+    );
     registerServiceWorker();
     return () => data.subscription.unsubscribe();
   }, [queryClient, router]);
