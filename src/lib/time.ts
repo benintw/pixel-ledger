@@ -1,7 +1,11 @@
 // Timezone helpers based on Intl (no floating money involved).
 
-function partsIn(date: Date, tz: string) {
-  const f = new Intl.DateTimeFormat("en-US", {
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterIn(tz: string): Intl.DateTimeFormat {
+  const existing = formatters.get(tz);
+  if (existing) return existing;
+  const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone: tz,
     hourCycle: "h23",
     year: "numeric",
@@ -11,6 +15,14 @@ function partsIn(date: Date, tz: string) {
     minute: "2-digit",
     second: "2-digit",
   });
+  // Bound the cache even if many custom ledger timezones are used.
+  if (formatters.size >= 32) formatters.clear();
+  formatters.set(tz, formatter);
+  return formatter;
+}
+
+function partsIn(date: Date, tz: string) {
+  const f = formatterIn(tz);
   const p: Record<string, string> = {};
   for (const x of f.formatToParts(date)) p[x.type] = x.value;
   const required = (key: string): number => {

@@ -1,17 +1,17 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { Home, List, BarChart3, Settings, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { authUserQuery } from "@/lib/auth-query";
 import { ThemeMasthead } from "@/components/theme/masthead";
 import { ctxQuery } from "@/lib/ledger-api";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async ({ location }) => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+  beforeLoad: async ({ location, context }) => {
+    const user = await context.queryClient.fetchQuery(authUserQuery);
+    if (!user) {
       throw redirect({ to: "/auth", search: { redirect: location.href } });
     }
-    return { user: data.user };
+    return { user };
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(ctxQuery),
   pendingComponent: () => (

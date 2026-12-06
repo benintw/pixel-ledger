@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({ insert: vi.fn().mockResolvedValue({ error: nul
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert: mocks.insert }) } }));
 vi.mock("@tanstack/react-router", () => ({ useBlocker: vi.fn() }));
 
-afterEach(() => { cleanup(); mocks.insert.mockClear(); window.localStorage.clear(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); mocks.insert.mockClear(); window.localStorage.clear(); });
 
 function showForm(currency: string, date = "2026-08-18", time = "12:00") {
   const ledger = { id: "ledger", name: "帳本", type: "daily", base_currency: currency, timezone: "Europe/Berlin", default_exchange_rate_to_twd: currency === "KRW" ? "0.024" : null };
@@ -59,4 +59,36 @@ describe("currency-aware expense writes", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("不存在"));
     expect(mocks.insert).not.toHaveBeenCalled();
   });
+  it("returns after confirmed saving without waiting for slow summary refreshes", async () => {
+    vi.spyOn(QueryClient.prototype, "invalidateQueries").mockReturnValue(new Promise(() => {}));
+    const done = showForm("TWD");
+    fireEvent.click(screen.getByRole("button", { name: "記下這筆" }));
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(mocks.insert).toHaveBeenCalledOnce();
+  });
+  it("never reports success before the cloud insert completes", async () => {
+    let finish!: (value: { error: null }) => void;
+    mocks.insert.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    const done = showForm("TWD");
+    fireEvent.click(screen.getByRole("button", { name: "記下這筆" }));
+    expect(done).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "儲存中…" })).toBeDisabled();
+    finish({ error: null });
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  });
+  it("does not mistake blocked device storage for a failed cloud save", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    const done = showForm("TWD");
+    fireEvent.click(screen.getByRole("button", { name: "記下這筆" }));
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  });
+  it("keeps the form and amount when the cloud save fails", async () => {
+    mocks.insert.mockResolvedValueOnce({ error: { code: "network", message: "Failed to fetch" } });
+    const done = showForm("TWD");
+    fireEvent.click(screen.getByRole("button", { name: "記下這筆" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("網路連線失敗"));
+    expect(done).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("金額（TWD）")).toHaveValue("18.95");
+  });
+
 });

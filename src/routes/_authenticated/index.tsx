@@ -46,6 +46,7 @@ function Today() {
           <span>{day.data ? `${day.data.count} 筆` : ""}</span>
           <span>本月 {mon.data ? formatMoney(mon.data.total, ctx.ledger.base_currency) : "…"}</span>
         </div>
+        {(day.isFetching || mon.isFetching) && <p role="status" className="mt-2 text-xs text-muted-foreground">更新金額中…</p>}
         {(day.error || mon.error) && <p className="mt-2 text-sm text-destructive">讀取失敗，請重新整理。</p>}
       </section>
 
