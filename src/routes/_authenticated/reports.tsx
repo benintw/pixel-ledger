@@ -7,6 +7,7 @@ import { decimalToCents, divRoundCents, formatMoney } from "@/lib/money";
 import { addDays, formatDateZh, monthRange, todayIn } from "@/lib/time";
 import { ReportCategoryDetails } from "@/components/report-category-details";
 import { BreakdownList, DailyBars } from "@/components/breakdown";
+import { MonthlyBudgets, MonthlyComparison } from "@/components/monthly-insights";
 import { TxList } from "@/components/tx-list";
 import { PageHeader } from "@/components/pixel";
 
@@ -115,6 +116,8 @@ function Monthly({ ctxId, month, setMonth }: { ctxId: string; month: string; set
           <span>每日平均 {formatMoney(avg, ctx.ledger.base_currency)}</span>
         </div>
       </section>
+      <MonthlyBudgets key={`${ctxId}:${range.from}`} ctx={ctx} {...range} rows={r.data?.by_category} />
+      <MonthlyComparison key={`${ctxId}:${month}`} ctx={ctx} month={month} today={todayIn(ctx.ledger.timezone)} />
       {r.data && (
         <>
           <DailyBars days={r.data.by_day} currency={ctx.ledger.base_currency} />

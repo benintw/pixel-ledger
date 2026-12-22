@@ -47,6 +47,12 @@ export type Database = {
         Update: { enabled?: boolean }
         Relationships: []
       }
+      category_budgets: {
+        Row: { user_id: string; ledger_id: string; category_id: string; month_start: string; amount_cents: number }
+        Insert: { user_id?: string; ledger_id: string; category_id: string; month_start: string; amount_cents: number }
+        Update: { amount_cents?: number }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
