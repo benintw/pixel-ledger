@@ -26,7 +26,9 @@ jobs:
         run: |
           git fetch --depth=1 origin 0aafe33e48fd7d102a53c9987c30b83eec93365e
           git worktree add --detach /tmp/pixel-ledger-before 0aafe33e48fd7d102a53c9987c30b83eec93365e
-          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/pixel-ledger-before/node_modules
+      - name: Install the historical baseline from its own lockfile
+        working-directory: /tmp/pixel-ledger-before
+        run: bun install --frozen-lockfile
       - name: Start baseline frontend
         working-directory: /tmp/pixel-ledger-before
         run: bun run dev --host 127.0.0.1 --port 5174 > /tmp/pixel-before-vite.log 2>&1 &
@@ -37,6 +39,9 @@ jobs:
         run: |
           if [ -f /tmp/pixel-appearance-vite.log ]; then
             tail -100 /tmp/pixel-appearance-vite.log
+          fi
+          if [ -f /tmp/pixel-before-vite.log ]; then
+            tail -100 /tmp/pixel-before-vite.log
           fi
       - uses: actions/upload-artifact@v4
         if: always()

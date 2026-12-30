@@ -18,8 +18,9 @@ UID = "11111111-1111-4111-8111-111111111111"
 LID = "22222222-2222-4222-8222-222222222222"
 USER = {"id": UID, "aud": "authenticated", "role": "authenticated", "email": "appearance@example.test", "created_at": "2026-01-01T00:00:00Z", "app_metadata": {}, "user_metadata": {}}
 LEDGER = {"id": LID, "user_id": UID, "name": "日常生活", "type": "daily", "base_currency": "TWD", "timezone": "Asia/Taipei", "is_default": True, "default_exchange_rate_to_twd": None}
-THEMES = [("紙本手帳", "paper"), ("無印良品風", "muji"), ("火影忍者風", "shinobi"), ("粉紅小豬", "pig")]
+THEMES = [("紙本手帳", "paper"), ("無印良品風", "muji"), ("晨霧忍者", "shinobi"), ("粉紅小豬", "pig")]
 OUTPUT = Path("test-results/appearance")
+BUDGETS: list[dict] = []
 
 DINNER = "55555555-5555-4555-8555-555555555555"
 BREAKFAST = "33333333-3333-4333-8333-333333333333"
@@ -100,6 +101,17 @@ def api_response(route) -> None:
         value = report_response(route.request)
     elif path.endswith("/transactions"):
         value = transaction_response(route.request)
+    elif path.endswith("/category_budgets"):
+        query = parse_qs(urlparse(route.request.url).query)
+        if route.request.method == "POST":
+            row = route.request.post_data_json
+            if isinstance(row, list):
+                row = row[0]
+            BUDGETS[:] = [b for b in BUDGETS if not all(b[k] == row[k] for k in ("ledger_id", "category_id", "month_start"))]
+            BUDGETS.append(row)
+        elif route.request.method == "DELETE":
+            BUDGETS[:] = [b for b in BUDGETS if not all(b[k] == values[0].removeprefix("eq.") for k, values in query.items() if k in ("ledger_id", "category_id", "month_start"))]
+        value = [b for b in BUDGETS if all(b[k] == values[0].removeprefix("eq.") for k, values in query.items() if k in ("ledger_id", "category_id", "month_start"))]
     elif path.endswith("/recurring_expenses"):
         value = []
     else:
@@ -135,6 +147,44 @@ def check_category_details(page, width: int) -> None:
     day.get_by_text("火鍋晚餐", exact=True).wait_for()
     assert day.get_by_role("link").count() == 1
 
+
+
+def check_monthly_insights(page, width: int) -> None:
+    """Use the real form and native disclosures with isolated, stateful API fixtures."""
+    page.goto(BASE + "/reports")
+    page.get_by_role("tab", name="月報", exact=True).click()
+    page.get_by_label("選擇月份").fill("2026-12")
+    budget = page.locator("section").filter(has=page.get_by_role("heading", name="分類預算", exact=True))
+    budget.get_by_label("預算分類").select_option(DINNER)
+    budget.get_by_label("預算金額（TWD）").fill("1000")
+    budget.get_by_role("button", name="儲存預算", exact=True).click()
+    budget.get_by_role("status").get_by_text("預算已更新。").wait_for()
+    budget.get_by_text("已花 NT$600 · 剩餘 NT$400", exact=True).wait_for()
+    budget.locator("summary").filter(has_text="晚餐").click()
+    budget.get_by_text("火鍋晚餐", exact=True).wait_for()
+    page.reload()
+    page.get_by_role("tab", name="月報", exact=True).click()
+    page.get_by_label("選擇月份").fill("2026-12")
+    budget.get_by_text("已花 NT$600 · 剩餘 NT$400", exact=True).wait_for()
+    budget.get_by_label("預算分類").select_option(DINNER)
+    budget.get_by_label("預算金額（TWD）").fill("500")
+    budget.get_by_role("button", name="儲存預算", exact=True).click()
+    budget.get_by_text("已花 NT$600 · 超支 NT$100", exact=True).wait_for()
+    page.get_by_label("選擇月份").fill("2026-11")
+    budget.get_by_text("這個月還沒設定分類預算。", exact=True).wait_for()
+    comparison = page.locator("details").filter(has=page.locator("summary").get_by_text("選定月份 vs. 上一個月", exact=True))
+    comparison.locator(":scope > summary").click()
+    comparison.get_by_text("本期：2026-11-01 ～ 2026-11-30", exact=True).wait_for()
+    comparison.get_by_text("總計：支出多 NT$90", exact=True).wait_for()
+    comparison.locator("summary").filter(has_text="晚餐").click()
+    comparison.locator("summary").filter(has_text="本期明細").click()
+    comparison.get_by_text("十一月晚餐", exact=True).wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.screenshot(path=str(OUTPUT / f"monthly-insights-{width}.png"), full_page=True)
+    page.get_by_label("選擇月份").fill("2026-12")
+    budget.get_by_label("預算分類").select_option(DINNER)
+    budget.get_by_role("button", name="移除預算", exact=True).click()
+    budget.get_by_text("這個月還沒設定分類預算。", exact=True).wait_for()
 
 def main() -> None:
     """Check theme persistence, light mode and mobile layouts in Chromium."""
@@ -179,11 +229,12 @@ def main() -> None:
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Overflow {width}px {theme} {path}"
                     assert not page.get_by_text("頁面載入失敗", exact=True).count()
                     if path == "/" and width == 390:
-                        if theme in ("shinobi", "pig"):
-                            image = page.locator(".theme-itachi img" if theme == "shinobi" else ".theme-pig img")
+                        if theme == "pig":
+                            image = page.locator(".theme-pig img")
                             assert image.evaluate("img => img.complete && img.naturalWidth > 0"), f"Mascot asset did not load: {theme}"
                         page.screenshot(path=str(OUTPUT / f"{theme}-{width}.png"), full_page=True)
             check_category_details(page, width)
+            check_monthly_insights(page, width)
         assert not errors, errors
         browser.close()
     print("PASS: all 4 themes, persistence, dark-device/light-app, 320/390px x 5 pages, mascot assets, category drill-down and month/day filtering, no page errors")
