@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Field, PixelButton } from "@/components/pixel";
+import { authError } from "@/lib/auth-errors";
 const logo = "/icons/icon-192.png";
 
 type Search = { redirect?: string };
@@ -31,7 +32,7 @@ function safePath(p?: string): string {
   }
 }
 
-function AuthPage() {
+export function AuthPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -53,7 +54,7 @@ function AuthPage() {
     if (busy) return;
     setError("");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("請輸入有效的 Email。");
-    if (password.length < 8) return setError("密碼至少 8 個字元。");
+    if (mode === "signup" && password.length < 8) return setError("密碼至少 8 個字元。");
     setBusy(true);
     try {
       if (mode === "signin") {
@@ -71,21 +72,29 @@ function AuthPage() {
           password,
           options: { emailRedirectTo: `${window.location.origin}/auth` },
         });
-        if (error) setError(error.message);
+        if (error) setError(authError(error));
         else if (!data.session) setSent(true);
       }
+    } catch (error) {
+      setError(authError(error));
     } finally {
       setBusy(false);
     }
   }
 
   async function resend() {
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/auth` },
-    });
-    setError(error ? error.message : "已重新寄出驗證信。");
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth` },
+      });
+      setError(error ? authError(error) : "若此帳號需要驗證，已重新寄出驗證信。");
+    } catch (error) {
+      setError(authError(error));
+    } finally { setBusy(false); }
   }
 
   return (
@@ -95,6 +104,7 @@ function AuthPage() {
           <img src={logo} alt="" width={72} height={72} className="border-[3px] border-border" />
           <h1 className="text-2xl">Pixel Ledger</h1>
           <p className="text-sm text-muted-foreground">像素記帳・你的每日小帳本</p>
+          <p className="text-xs text-muted-foreground">免費測試版・請定期匯出 CSV，暫不支援離線記帳。</p>
         </div>
 
         {sent ? (
@@ -103,7 +113,7 @@ function AuthPage() {
             <p className="text-sm">
               驗證信已寄到 <b>{email}</b>，點擊信中連結即可完成註冊並登入。
             </p>
-            <PixelButton variant="ghost" className="w-full" onClick={resend}>
+            <PixelButton variant="ghost" className="w-full" disabled={busy} onClick={resend}>
               重新寄送驗證信
             </PixelButton>
             <PixelButton variant="secondary" className="w-full" onClick={() => { setSent(false); setMode("signin"); }}>
@@ -121,7 +131,7 @@ function AuthPage() {
                   aria-selected={mode === m}
                   aria-pressed={mode === m}
                   className="chip-pixel font-pixel"
-                  onClick={() => { setMode(m); setError(""); }}
+                  disabled={busy} onClick={() => { setMode(m); setError(""); }}
                 >
                   {m === "signin" ? "登入" : "註冊"}
                 </button>
@@ -141,7 +151,7 @@ function AuthPage() {
               {mode === "signin" && (
                 <div className="flex justify-between text-sm">
                   <Link to="/forgot-password" className="underline">忘記密碼？</Link>
-                  {error.includes("驗證") && <button type="button" className="underline" onClick={resend}>重寄驗證信</button>}
+                  {error.includes("驗證") && <button type="button" className="underline" disabled={busy} onClick={resend}>重寄驗證信</button>}
                 </div>
               )}
             </form>

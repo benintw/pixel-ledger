@@ -37,5 +37,13 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f drizzle/migrations/0003_protect_ledger_records.sql
           psql -v ON_ERROR_STOP=1 -f drizzle/migrations/0004_recurring_expenses.sql
           psql -v ON_ERROR_STOP=1 -f tests/db/recurring.sql
+          psql -v ON_ERROR_STOP=1 -f drizzle/migrations/0005_category_budgets.sql
+          psql -v ON_ERROR_STOP=1 -f drizzle/migrations/0006_beta_security.sql
+          psql -v ON_ERROR_STOP=1 -f tests/db/budgets_and_security.sql
       - name: Test XLSX parsing and real PostgreSQL import replay
         run: uv run --python 3.12 --with pytest==8.4.2 pytest tests/test_import_expenses.py -q
+
+      - name: Encrypted synthetic backup and restore drill
+        run: uv run --python 3.12 --with pytest==8.4.2 pytest tests/test_backup_database.py -q
+        env:
+          PIXEL_BACKUP_DRILL: '1'

@@ -49,7 +49,7 @@ describe("light appearance preferences", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     expect(readTheme()).toBe("paper");
     expect(() => window.eval(THEME_INIT_SCRIPT)).not.toThrow();
-    show(); fireEvent.click(screen.getByRole("radio", { name: /火影忍者風/ }));
+    show(); fireEvent.click(screen.getByRole("radio", { name: /晨霧忍者/ }));
     expect(document.documentElement.dataset["theme"]).toBe("shinobi");
     expect(screen.getByRole("status")).toHaveTextContent("瀏覽器無法儲存");
   });
@@ -57,14 +57,15 @@ describe("light appearance preferences", () => {
     window.localStorage.setItem("pixel-ledger:active-ledger", "existing-ledger");
     show();
     fireEvent(window, new StorageEvent("storage", { key: THEME_KEY, newValue: "shinobi" }));
-    expect(screen.getByRole("radio", { name: /火影忍者風/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /晨霧忍者/ })).toBeChecked();
     fireEvent(window, new StorageEvent("storage", { key: null, newValue: null }));
     expect(screen.getByRole("radio", { name: /紙本手帳/ })).toBeChecked();
     expect(window.localStorage.getItem("pixel-ledger:active-ledger")).toBe("existing-ledger");
   });
-  it("uses the approved Itachi asset without changing financial labels", () => {
+  it("uses a generic ninja emblem without franchise assets or labels", () => {
     const { container } = show();
-    expect(container.querySelector(".theme-itachi img")).toHaveAttribute("src", "/themes/itachi.webp");
+    expect(container.querySelector(".theme-shinobi svg")).not.toBeNull();
+    expect(container.querySelector(".theme-shinobi img")).toBeNull();
     expect(screen.getByText("Pixel Ledger")).toBeInTheDocument();
   });
   it("restores the pink pig theme before hydration and includes its decorative asset", () => {

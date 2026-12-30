@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { authError } from "@/lib/auth-errors";
 import { Field, PixelButton } from "@/components/pixel";
 
 export const Route = createFileRoute("/reset-password")({
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/reset-password")({
   component: Reset,
 });
 
-function Reset() {
+export function Reset() {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [pw, setPw] = useState("");
@@ -41,10 +42,12 @@ function Reset() {
     if (pw.length < 8) return setErr("密碼至少 8 個字元。");
     if (pw !== pw2) return setErr("兩次輸入的密碼不一致。");
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setBusy(false);
-    if (error) return setErr(error.message);
-    navigate({ to: "/", replace: true });
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pw });
+      if (error) { setErr(authError(error)); return; }
+      navigate({ to: "/", replace: true });
+    } catch (error) { setErr(authError(error)); }
+    finally { setBusy(false); }
   }
 
   return (

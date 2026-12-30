@@ -268,8 +268,8 @@
   --background: #f1dfbc;
   --foreground: #3d3023;
   --card: #fff4dc;
-  --primary: #ffad4d;
-  --primary-foreground: #382311;
+  --primary: #50756a;
+  --primary-foreground: #ffffff;
   --secondary: #e1dfbb;
   --secondary-foreground: #3d3023;
   --muted: #ecdfc0;
@@ -360,7 +360,7 @@
     font-size: .7rem;
     color: var(--muted-foreground);
   }
-  .theme-itachi { display: none; }
+  .theme-shinobi { display: none; }
   .theme-nav { border-top-width: 1px; }
   .theme-nav-item[data-status="active"] {
     color: var(--nav-active);
@@ -402,7 +402,7 @@
   .theme-swatch-muji i:first-child { background: #78232d; }
   .theme-swatch-muji i { background: #e6ddce; }
   .theme-swatch-shinobi { background: #fff0d1; }
-  .theme-swatch-shinobi i:first-child { background: #ffad4d; }
+  .theme-swatch-shinobi i:first-child { background: #50756a; }
   .theme-swatch-shinobi i { background: #dcdcb5; }
 }
 [data-theme="muji"] .journal-page { box-shadow: none; }
@@ -440,23 +440,20 @@
 }
 [data-theme="shinobi"] .journal-mark { display: none; }
 [data-theme="shinobi"] .theme-brand { font-style: italic; font-size: clamp(1.15rem, 5.1vw, 1.5rem); }
-[data-theme="shinobi"] .theme-itachi {
-  display: block;
+[data-theme="shinobi"] .theme-shinobi {
+  display: grid;
+  place-items: center;
   position: absolute;
-  right: -8px;
-  top: 15px;
-  width: 84px;
-  height: 96px;
-  overflow: hidden;
+  right: 0;
+  top: 28px;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  color: var(--primary);
+  background: radial-gradient(circle, #fcfaf3 40%, #dce7de);
+  box-shadow: 3px 3px 0 #c9d5ca;
   pointer-events: none;
-}
-[data-theme="shinobi"] .theme-itachi img {
-  position: absolute;
-  width: 168px;
-  max-width: none;
-  height: 112px;
-  left: -42px;
-  top: -7px;
 }
 [data-theme="shinobi"] .btn-primary { border-radius: 18px 9px 17px 10px; }
 [data-theme="shinobi"] .bar-pixel { background: var(--primary); }

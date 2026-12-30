@@ -1,7 +1,7 @@
 // CSV builder safe for Excel (Traditional Chinese): UTF-8 BOM, CRLF, quoted fields,
 // and formula-injection neutralisation for text cells.
 
-const FORMULA_START = /^[=+\-@\t\r]/;
+const FORMULA_START = /^(?:[\s\uFEFF]*[=+\-@]|[\t\r\n])/;
 
 export function escapeCsvText(value: string | null | undefined): string {
   let s = value ?? "";

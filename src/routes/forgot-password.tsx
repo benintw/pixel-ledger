@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { authError } from "@/lib/auth-errors";
 import { Field, PixelButton } from "@/components/pixel";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/forgot-password")({
   component: Forgot,
 });
 
-function Forgot() {
+export function Forgot() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -27,12 +28,14 @@ function Forgot() {
     setErr("");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("請輸入有效的 Email。");
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setBusy(false);
-    if (error) setErr(error.message);
-    else setMsg("若此 Email 已註冊，重設密碼信已寄出，請到信箱查看。");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) setErr(authError(error));
+      else setMsg("若此 Email 已註冊，重設密碼信已寄出，請到信箱查看。");
+    } catch (error) { setErr(authError(error)); }
+    finally { setBusy(false); }
   }
 
   return (
