@@ -44,6 +44,6 @@ jobs:
         run: uv run --python 3.12 --with pytest==8.4.2 pytest tests/test_import_expenses.py -q
 
       - name: Encrypted synthetic backup and restore drill
-        run: uv run --python 3.12 --with pytest==8.4.2 pytest tests/test_backup_database.py -q
+        run: uv run --python 3.12 --with pytest==8.4.2 pytest tests/test_backup_database.py tests/test_backup_key_setup.py -q
         env:
           PIXEL_BACKUP_DRILL: '1'

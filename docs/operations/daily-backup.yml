@@ -1,0 +1,84 @@
+# Install only in the dedicated PRIVATE backup repository, not the public app repo.
+name: Daily encrypted database backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '13 19 * * *' # 03:13 Asia/Taipei; GitHub schedules are best effort.
+permissions:
+  contents: read
+concurrency:
+  group: production-database-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require a private repository
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$REPO_PRIVATE" != "true" ]; then
+            echo "::error::Backups must run in the dedicated private repository."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select PostgreSQL 17 client and GnuPG
+        run: |
+          if [ ! -x /usr/lib/postgresql/17/bin/pg_dump ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql-client-17 gnupg
+          fi
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Install only the backup PUBLIC key
+        env:
+          BACKUP_GPG_PUBLIC_KEY: ${{ secrets.BACKUP_GPG_PUBLIC_KEY }}
+          BACKUP_GPG_FINGERPRINT: ${{ vars.BACKUP_GPG_FINGERPRINT }}
+        run: python3 scripts/install_backup_key.py
+      - name: Create encrypted backup
+        env:
+          PGHOST: ${{ vars.BACKUP_PGHOST }}
+          PGPORT: '5432'
+          PGDATABASE: 'postgres'
+          PGUSER: ${{ vars.BACKUP_PGUSER }}
+          PGPASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+          PGCONNECT_TIMEOUT: '20'
+          PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=300000'
+          BACKUP_GPG_FINGERPRINT: ${{ vars.BACKUP_GPG_FINGERPRINT }}
+        run: |
+          python3 scripts/backup_database.py             --recipient "$BACKUP_GPG_FINGERPRINT"             --output "$RUNNER_TEMP/encrypted-backup"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          files = list((Path(os.environ["RUNNER_TEMP"]) / "encrypted-backup").glob("*.dump.gpg"))
+          if len(files) != 1 or files[0].stat().st_size > 20 * 1024 * 1024:
+              raise SystemExit("Backup missing or over the 20 MiB storage budget. No upload.")
+          PY
+      - name: Store encrypted backup for 14 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-ledger-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/encrypted-backup/*.dump.gpg
+            ${{ runner.temp }}/encrypted-backup/*.dump.json
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0
+      - name: Remove runner-local backup and public keyring
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          from pathlib import Path
+          base = Path(os.environ["RUNNER_TEMP"])
+          for name in ("encrypted-backup", "pixel-backup-gnupg"):
+              path = base / name
+              if path.parent != base:
+                  raise SystemExit("Unexpected cleanup path.")
+              shutil.rmtree(path, ignore_errors=True)
+          PY
