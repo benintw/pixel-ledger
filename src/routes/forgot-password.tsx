@@ -16,7 +16,7 @@ export const Route = createFileRoute("/forgot-password")({
   component: Forgot,
 });
 
-export function Forgot() {
+function Forgot() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");

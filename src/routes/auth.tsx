@@ -32,7 +32,7 @@ function safePath(p?: string): string {
   }
 }
 
-export function AuthPage() {
+function AuthPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");

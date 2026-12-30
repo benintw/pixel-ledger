@@ -1,8 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthPage } from "@/routes/auth";
-import { Forgot } from "@/routes/forgot-password";
-import { Reset } from "@/routes/reset-password";
+import type { ComponentType } from "react";
+import { Route as AuthRoute } from "@/routes/auth";
+import { Route as ForgotRoute } from "@/routes/forgot-password";
+import { Route as ResetRoute } from "@/routes/reset-password";
+
+const AuthPage = AuthRoute.options.component as ComponentType;
+const Forgot = ForgotRoute.options.component as ComponentType;
+const Reset = ResetRoute.options.component as ComponentType;
 
 const mock = vi.hoisted(() => ({
   signin: vi.fn(), signup: vi.fn(), resend: vi.fn(), recover: vi.fn(), update: vi.fn(),

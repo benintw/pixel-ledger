@@ -20,7 +20,10 @@
     "seroval": "1.6.11",
     "ws": "8.23.0",
     "source-map-js": "1.2.2",
-    "launch-editor": "2.14.2"
+    "launch-editor": "2.14.2",
+    "nanoid": "3.3.18",
+    "js-yaml": "4.3.2",
+    "terser": "5.51.3"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

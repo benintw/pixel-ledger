@@ -84,7 +84,9 @@ Mock API 通過不代表真實 Supabase 帳號端到端通過。
   Advisor 再查：無匿名 trigger 權限、無 RLS initplan 警示。仍有洩漏密碼防護 disabled，
   及刻意保留的 authenticated-only ensure_my_defaults；後者已人工核對 auth.uid() 限制。
 - 正式固定支出 Cron 與清理 job 都 active。沒有因此宣稱實際每筆排程正確。
-- 後續追加 Seroval 1.6.11 與此紀錄；最終 commit 應再次以 PR checks 驗證。
+- 舊效能基準因共用新 node_modules 缺少已移除的套件而無法啟動，首輪瀏覽器 workflow 整體 FAIL；
+  手機功能子步驟 PASS。已修正為基準使用自己的 frozen lockfile，最終 commit 必須重驗。
+- 後續追加 Seroval 1.6.11、其他相容修補與此紀錄；最終結果以 PR checks 為準。
 - [PR #15](https://github.com/benintw/pixel-ledger/pull/15)、
   [資料庫 CI](https://github.com/benintw/pixel-ledger/actions/runs/52702079966)、
   [手機瀏覽器 CI](https://github.com/benintw/pixel-ledger/actions/runs/52702079931)、

@@ -16,7 +16,7 @@ export const Route = createFileRoute("/reset-password")({
   component: Reset,
 });
 
-export function Reset() {
+function Reset() {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [pw, setPw] = useState("");
