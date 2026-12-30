@@ -69,3 +69,23 @@ Mock API 通過不代表真實 Supabase 帳號端到端通過。
 回復前端用 Vercel 前一部署；不要重新開放 trigger API 權限。
 舊 PWA 需連網重開才能更新及清舊快取。
 舊 Git 歷史／歷史部署可能仍保有原圖；本次不重寫歷史或刪歷史部署。
+
+## 本次執行紀錄
+
+2026-12-30，首輪候選 commit d358f9f：
+- TypeScript、62 項 Vitest、一般建置及 Vercel 建置通過。
+- GitHub Actions PostgreSQL 17：0000–0006 migrations、TWD/EUR/KRW、固定支出、
+  預算限制與跨帳號隔離通過；Excel 匯入 3 項通過。
+- GitHub Actions 加密備份／還原：4 項通過，真實 pg_dump/GPG/pg_restore、
+  合成資料、新建隔離 DB，核對筆數／總額及 RLS／函式權限。
+- 手機寬度 320/390px：4 主題、5 頁、主題保存、分類明細、預算新增／編輯／移除、
+  重整、切月隔離、同期分類明細通過。Auth/API 為攔截的合成資料，不是真人信件流程。
+- 正式 Supabase 已套用 0006；未建立正式測試帳號，未修改／刪除交易。
+  Advisor 再查：無匿名 trigger 權限、無 RLS initplan 警示。仍有洩漏密碼防護 disabled，
+  及刻意保留的 authenticated-only ensure_my_defaults；後者已人工核對 auth.uid() 限制。
+- 正式固定支出 Cron 與清理 job 都 active。沒有因此宣稱實際每筆排程正確。
+- 後續追加 Seroval 1.6.11 與此紀錄；最終 commit 應再次以 PR checks 驗證。
+- [PR #15](https://github.com/benintw/pixel-ledger/pull/15)、
+  [資料庫 CI](https://github.com/benintw/pixel-ledger/actions/runs/52702079966)、
+  [手機瀏覽器 CI](https://github.com/benintw/pixel-ledger/actions/runs/52702079931)、
+  [依賴待辦](dependency-audit.md)。
